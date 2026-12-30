@@ -1,0 +1,1027 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>Seblak Seuhah Ella — Pesan Langsung dari Meja</title>
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Google Fonts: Plus Jakarta Sans -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+    <!-- Lucide Icons -->
+    <script src="https://unpkg.com/lucide@latest"></script>
+    <!-- QRCode.js Library -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
+
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    fontFamily: {
+                        sans: ['"Plus Jakarta Sans"', 'sans-serif'],
+                    },
+                    colors: {
+                        brand: {
+                            50: '#fef2f2',
+                            100: '#fee2e2',
+                            200: '#fecaca',
+                            500: '#ef4444',
+                            600: '#dc2626',
+                            700: '#b91c1c',
+                            800: '#991b1b',
+                            900: '#7f1d1d',
+                        },
+                        cream: '#FFFBF7',
+                    }
+                }
+            }
+        }
+    </script>
+    <style>
+        body {
+            background-color: #FFFBF7;
+            color: #1c1917;
+            -webkit-tap-highlight-color: transparent;
+        }
+        /* Hide scrollbar for category pills */
+        .no-scrollbar::-webkit-scrollbar { display: none; }
+        .no-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
+        
+        /* Smooth bottom sheet & modal transitions */
+        .modal-enter { animation: fadeInUp 0.25s ease-out forwards; }
+        @keyframes fadeInUp {
+            from { opacity: 0; transform: translateY(16px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+
+        /* Print styles for QR Table Cards */
+        @media print {
+            body * { visibility: hidden; }
+            #print-area, #print-area * { visibility: visible; }
+            #print-area {
+                position: absolute;
+                left: 0;
+                top: 0;
+                width: 100%;
+                display: grid !important;
+                grid-template-columns: repeat(2, 1fr);
+                gap: 20px;
+                padding: 20px;
+            }
+            .no-print { display: none !important; }
+        }
+    </style>
+</head>
+<body class="min-h-screen flex flex-col pb-28">
+
+    <!-- ==================== HEADER ==================== -->
+    <header class="sticky top-0 z-30 bg-white/95 backdrop-blur-md border-b border-orange-100 shadow-sm">
+        <div class="max-w-3xl mx-auto px-4 py-3 flex items-center justify-between gap-2">
+            <div class="flex items-center gap-2.5 min-w-0">
+                <div class="w-10 h-10 rounded-xl bg-gradient-to-br from-brand-600 to-orange-500 flex items-center justify-center text-white shadow-md shrink-0">
+                    <span class="text-xl">🔥</span>
+                </div>
+                <div class="min-w-0">
+                    <h1 class="font-extrabold text-base sm:text-lg leading-tight text-stone-900 truncate">Seblak Seuhah Ella</h1>
+                    <p class="text-[11px] font-medium text-stone-500 truncate">Pedasnya Nampol • QRIS Instant</p>
+                </div>
+            </div>
+
+            <div class="flex items-center gap-2 shrink-0">
+                <!-- Table Badge / Selector Trigger -->
+                <button id="header-table-btn" onclick="openTableSelector()" class="flex items-center gap-1.5 px-3 py-1.5 rounded-full text-xs font-bold border transition active:scale-95 bg-orange-50 border-orange-200 text-brand-700">
+                    <i data-lucide="utensils" class="w-3.5 h-3.5"></i>
+                    <span id="header-table-label">Pilih Meja</span>
+                </button>
+                <!-- Admin Button -->
+                <button onclick="openAdminPinModal()" title="Kelola Menu & QR Meja" class="p-2 rounded-full bg-stone-100 hover:bg-stone-200 text-stone-700 transition active:scale-95">
+                    <i data-lucide="settings" class="w-4 h-4"></i>
+                </button>
+            </div>
+        </div>
+
+        <!-- Category Tabs -->
+        <div class="max-w-3xl mx-auto px-4 pb-2.5 flex items-center gap-2 overflow-x-auto no-scrollbar" id="category-tabs">
+            <!-- Populated by JS -->
+        </div>
+    </header>
+
+    <!-- ==================== LOCKED TABLE BANNER (If ?meja=X) ==================== -->
+    <div id="table-locked-banner" class="hidden max-w-3xl w-full mx-auto px-4 pt-3">
+        <div class="bg-gradient-to-r from-brand-700 to-orange-600 text-white rounded-2xl px-4 py-2.5 flex items-center justify-between shadow-sm">
+            <div class="flex items-center gap-2 text-xs sm:text-sm font-semibold">
+                <i data-lucide="qr-code" class="w-4 h-4 shrink-0"></i>
+                <span>Anda memesan dari <strong id="banner-table-name" class="underline decoration-orange-200">Meja 1</strong></span>
+            </div>
+            <span class="text-[10px] bg-white/20 px-2 py-0.5 rounded-full font-bold uppercase tracking-wider">QR Terdeteksi</span>
+        </div>
+    </div>
+
+    <!-- ==================== SEARCH BAR ==================== -->
+    <div class="max-w-3xl w-full mx-auto px-4 pt-3 pb-1">
+        <div class="relative">
+            <i data-lucide="search" class="w-4 h-4 text-stone-400 absolute left-3.5 top-1/2 -translate-y-1/2"></i>
+            <input type="text" id="search-input" oninput="renderMenu()" placeholder="Cari seblak, topping, atau minuman..." class="w-full pl-10 pr-4 py-2.5 rounded-xl bg-white border border-stone-200 text-sm focus:outline-none focus:ring-2 focus:ring-brand-500 focus:border-brand-500 shadow-sm">
+        </div>
+    </div>
+
+    <!-- ==================== MENU LIST ==================== -->
+    <main class="max-w-3xl w-full mx-auto px-4 py-3 flex-1">
+        <div id="menu-container" class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+            <!-- Menu cards rendered by JS -->
+        </div>
+    </main>
+
+    <!-- ==================== FLOATING CART BAR ==================== -->
+    <div id="floating-cart-bar" class="fixed bottom-0 inset-x-0 z-30 p-3 sm:p-4 pointer-events-none hidden">
+        <div class="max-w-3xl mx-auto pointer-events-auto">
+            <button onclick="openCartModal()" class="w-full bg-brand-600 hover:bg-brand-700 text-white rounded-2xl p-3.5 shadow-xl shadow-brand-600/30 flex items-center justify-between transition active:scale-[0.98]">
+                <div class="flex items-center gap-3">
+                    <div class="bg-white/20 rounded-xl px-2.5 py-1 text-sm font-extrabold" id="cart-bar-count">0 item</div>
+                    <div class="text-left">
+                        <div class="text-[11px] text-red-100 font-medium leading-none">Total Sementara</div>
+                        <div class="text-base font-extrabold leading-tight" id="cart-bar-total">Rp 0</div>
+                    </div>
+                </div>
+                <div class="flex items-center gap-1.5 font-bold text-sm bg-white text-brand-700 px-3.5 py-2 rounded-xl shadow-sm">
+                    <span>Lihat Pesanan</span>
+                    <i data-lucide="chevron-right" class="w-4 h-4"></i>
+                </div>
+            </button>
+        </div>
+    </div>
+
+    <!-- ==================== MODAL: PILIH MEJA ==================== -->
+    <div id="table-modal" class="fixed inset-0 z-50 bg-black/60 backdrop-blur-sm hidden items-end sm:items-center justify-center p-0 sm:p-4">
+        <div class="bg-white w-full sm:max-w-md rounded-t-3xl sm:rounded-3xl p-5 modal-enter max-h-[85vh] overflow-y-auto">
+            <div class="flex items-center justify-between mb-4">
+                <div>
+                    <h2 class="text-lg font-extrabold text-stone-900">Pilih Nomor Meja</h2>
+                    <p class="text-xs text-stone-500">Agar pesanan diantar ke tempat yang tepat</p>
+                </div>
+                <button onclick="closeModal('table-modal')" class="p-2 rounded-full bg-stone-100 hover:bg-stone-200 text-stone-600">
+                    <i data-lucide="x" class="w-4 h-4"></i>
+                </button>
+            </div>
+            <div class="grid grid-cols-3 gap-2.5 mb-3" id="table-grid">
+                <!-- Meja 1-12 + Takeaway -->
+            </div>
+        </div>
+    </div>
+
+    <!-- ==================== MODAL: DETAIL ITEM (LEVEL PEDAS & CATATAN) ==================== -->
+    <div id="item-modal" class="fixed inset-0 z-50 bg-black/60 backdrop-blur-sm hidden items-end sm:items-center justify-center p-0 sm:p-4">
+        <div class="bg-white w-full sm:max-w-md rounded-t-3xl sm:rounded-3xl p-5 modal-enter max-h-[90vh] overflow-y-auto">
+            <div class="flex items-start justify-between gap-3 mb-3">
+                <div class="flex items-center gap-3">
+                    <div id="item-modal-emoji" class="w-12 h-12 rounded-2xl bg-orange-50 flex items-center justify-center text-2xl shrink-0 border border-orange-100">🍲</div>
+                    <div>
+                        <h3 id="item-modal-name" class="font-extrabold text-base text-stone-900">Nama Menu</h3>
+                        <p id="item-modal-price" class="font-bold text-sm text-brand-600">Rp 0</p>
+                    </div>
+                </div>
+                <button onclick="closeModal('item-modal')" class="p-2 rounded-full bg-stone-100 text-stone-600">
+                    <i data-lucide="x" class="w-4 h-4"></i>
+                </button>
+            </div>
+            <p id="item-modal-desc" class="text-xs text-stone-500 mb-4 leading-relaxed"></p>
+
+            <!-- Level Pedas Section (Only for Seblak) -->
+            <div id="spicy-level-section" class="mb-4">
+                <label class="block text-xs font-bold text-stone-700 mb-2">Pilih Level Pedas <span class="text-brand-600">*</span></label>
+                <div class="grid grid-cols-3 gap-2" id="spicy-level-options">
+                    <!-- Populated by JS -->
+                </div>
+            </div>
+
+            <!-- Catatan -->
+            <div class="mb-5">
+                <label class="block text-xs font-bold text-stone-700 mb-1.5">Catatan Tambahan (Opsional)</label>
+                <input type="text" id="item-modal-note" placeholder="Contoh: Kuah dikit, tanpa daun bawang..." class="w-full px-3.5 py-2.5 rounded-xl border border-stone-200 text-sm focus:outline-none focus:ring-2 focus:ring-brand-500">
+            </div>
+
+            <!-- Qty & Add Button -->
+            <div class="flex items-center gap-3">
+                <div class="flex items-center bg-stone-100 rounded-xl p-1">
+                    <button onclick="changeModalQty(-1)" class="w-9 h-9 rounded-lg bg-white shadow-sm flex items-center justify-center font-bold text-stone-700 active:scale-90">-</button>
+                    <span id="item-modal-qty" class="w-10 text-center font-extrabold text-sm">1</span>
+                    <button onclick="changeModalQty(1)" class="w-9 h-9 rounded-lg bg-white shadow-sm flex items-center justify-center font-bold text-stone-700 active:scale-90">+</button>
+                </div>
+                <button onclick="confirmAddToCart()" class="flex-1 bg-brand-600 hover:bg-brand-700 text-white font-bold py-3 rounded-xl text-sm shadow-lg shadow-brand-600/20 active:scale-[0.98] transition">
+                    Tambah • <span id="item-modal-subtotal">Rp 0</span>
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- ==================== MODAL: KERANJANG & CHECKOUT ==================== -->
+    <div id="cart-modal" class="fixed inset-0 z-50 bg-black/60 backdrop-blur-sm hidden items-end sm:items-center justify-center p-0 sm:p-4">
+        <div class="bg-white w-full sm:max-w-lg rounded-t-3xl sm:rounded-3xl p-5 modal-enter max-h-[90vh] flex flex-col">
+            <div class="flex items-center justify-between pb-3 border-b border-stone-100">
+                <div>
+                    <h2 class="text-lg font-extrabold text-stone-900">Ringkasan Pesanan</h2>
+                    <p class="text-xs text-stone-500">Meja: <strong id="cart-table-label" class="text-brand-600">Belum dipilih</strong></p>
+                </div>
+                <button onclick="closeModal('cart-modal')" class="p-2 rounded-full bg-stone-100 text-stone-600">
+                    <i data-lucide="x" class="w-4 h-4"></i>
+                </button>
+            </div>
+
+            <div class="overflow-y-auto py-3 flex-1 space-y-3" id="cart-items-list">
+                <!-- Cart items -->
+            </div>
+
+            <div class="pt-3 border-t border-stone-100 space-y-3">
+                <div>
+                    <label class="block text-xs font-bold text-stone-700 mb-1">Nama Pembeli <span class="text-brand-600">*</span></label>
+                    <input type="text" id="customer-name" placeholder="Masukkan nama Anda (contoh: Budi)" class="w-full px-3.5 py-2.5 rounded-xl border border-stone-200 text-sm focus:outline-none focus:ring-2 focus:ring-brand-500">
+                </div>
+
+                <div class="bg-orange-50 rounded-2xl p-3 flex items-center justify-between border border-orange-100">
+                    <span class="text-sm font-bold text-stone-700">Total Pembayaran</span>
+                    <span id="cart-total-price" class="text-xl font-extrabold text-brand-700">Rp 0</span>
+                </div>
+
+                <button onclick="proceedToQRIS()" class="w-full bg-brand-600 hover:bg-brand-700 text-white font-extrabold py-3.5 rounded-xl text-sm shadow-lg shadow-brand-600/25 flex items-center justify-center gap-2 transition active:scale-[0.98]">
+                    <i data-lucide="qr-code" class="w-4 h-4"></i>
+                    <span>Bayar Sekarang via QRIS</span>
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- ==================== MODAL: PEMBAYARAN QRIS DINAMIS ==================== -->
+    <div id="qris-modal" class="fixed inset-0 z-50 bg-black/70 backdrop-blur-sm hidden items-center justify-center p-3 sm:p-4">
+        <div class="bg-white w-full max-w-md rounded-3xl p-5 modal-enter max-h-[92vh] overflow-y-auto shadow-2xl">
+            <div class="flex items-center justify-between mb-3">
+                <div class="flex items-center gap-2">
+                    <span class="px-2.5 py-1 rounded-lg bg-red-600 text-white font-black text-xs tracking-wider">QRIS</span>
+                    <span class="text-xs font-bold text-stone-600">Pembayaran Instan</span>
+                </div>
+                <button onclick="closeModal('qris-modal')" class="p-2 rounded-full bg-stone-100 text-stone-600">
+                    <i data-lucide="x" class="w-4 h-4"></i>
+                </button>
+            </div>
+
+            <!-- Merchant Card -->
+            <div class="text-center bg-gradient-to-b from-orange-50 to-white border border-orange-100 rounded-2xl p-4 mb-4">
+                <p class="text-[11px] font-bold text-stone-500 uppercase tracking-wider">Merchant Pembayaran</p>
+                <h3 class="text-base font-extrabold text-stone-900 mt-0.5">ANGKRINGAN O.A.S.I.S</h3>
+                <p class="text-[11px] font-medium text-stone-500">NMID: ID1026491587204 • BEKASI</p>
+                
+                <div class="mt-3 py-2 px-4 rounded-xl bg-brand-50 border border-brand-100 inline-block">
+                    <p class="text-[10px] font-bold text-brand-700 uppercase">Total Nominal Otomatis</p>
+                    <p id="qris-total-display" class="text-2xl font-black text-brand-700">Rp 0</p>
+                </div>
+
+                <!-- Dynamic QR Container -->
+                <div class="mt-4 flex justify-center">
+                    <div class="p-3 bg-white rounded-2xl border-2 border-stone-200 shadow-sm inline-block">
+                        <div id="dynamic-qris-canvas" class="flex items-center justify-center"></div>
+                    </div>
+                </div>
+
+                <p class="text-[11px] text-stone-500 mt-3 leading-snug">
+                    Scan langsung atau <strong>Download QRIS</strong> lalu upload di aplikasi GoPay, DANA, OVO, ShopeePay, BCA, Livin', BRImo, dll. Nominal otomatis terisi!
+                </p>
+
+                <button onclick="downloadQRISImage()" class="mt-3 w-full py-2.5 px-4 rounded-xl bg-stone-900 hover:bg-stone-800 text-white text-xs font-bold flex items-center justify-center gap-2 transition active:scale-95">
+                    <i data-lucide="download" class="w-4 h-4"></i>
+                    <span>Download Gambar QRIS</span>
+                </button>
+            </div>
+
+            <!-- WhatsApp Confirmation -->
+            <div class="space-y-2.5">
+                <div class="bg-emerald-50 border border-emerald-200 rounded-xl p-3 text-xs text-emerald-900 flex items-start gap-2">
+                    <i data-lucide="check-circle-2" class="w-4 h-4 text-emerald-600 shrink-0 mt-0.5"></i>
+                    <span>Setelah transfer berhasil, klik tombol di bawah untuk mengirim rincian pesanan ke WhatsApp Kasir dan <strong>lampirkan screenshot bukti bayar</strong>.</span>
+                </div>
+
+                <button onclick="sendToWhatsApp()" class="w-full bg-emerald-600 hover:bg-emerald-700 text-white font-extrabold py-3.5 rounded-xl text-sm shadow-lg shadow-emerald-600/25 flex items-center justify-center gap-2 transition active:scale-[0.98]">
+                    <i data-lucide="message-circle" class="w-5 h-5"></i>
+                    <span>Kirim Bukti & Pesanan ke WhatsApp Kasir</span>
+                </button>
+                <p class="text-center text-[11px] text-stone-400">WhatsApp Kasir: 0831-7551-8743</p>
+            </div>
+        </div>
+    </div>
+
+    <!-- ==================== MODAL: ADMIN PIN ==================== -->
+    <div id="admin-pin-modal" class="fixed inset-0 z-50 bg-black/60 backdrop-blur-sm hidden items-center justify-center p-4">
+        <div class="bg-white w-full max-w-xs rounded-3xl p-5 modal-enter text-center">
+            <div class="w-12 h-12 rounded-2xl bg-stone-100 mx-auto flex items-center justify-center mb-3">
+                <i data-lucide="lock" class="w-5 h-5 text-stone-700"></i>
+            </div>
+            <h3 class="font-extrabold text-base text-stone-900">Mode Admin / Kasir</h3>
+            <p class="text-xs text-stone-500 mt-1 mb-4">Masukkan PIN pengelola (Default: 1234)</p>
+            <input type="password" id="admin-pin-input" maxlength="6" placeholder="••••" class="w-full text-center tracking-[0.5em] text-xl font-black py-2.5 rounded-xl border border-stone-200 focus:outline-none focus:ring-2 focus:ring-brand-500 mb-3">
+            <div class="flex gap-2">
+                <button onclick="closeModal('admin-pin-modal')" class="flex-1 py-2.5 rounded-xl bg-stone-100 text-stone-700 text-sm font-bold">Batal</button>
+                <button onclick="verifyAdminPin()" class="flex-1 py-2.5 rounded-xl bg-brand-600 text-white text-sm font-bold">Masuk</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- ==================== MODAL: KELOLA MENU & QR MEJA ==================== -->
+    <div id="admin-modal" class="fixed inset-0 z-50 bg-black/70 backdrop-blur-sm hidden items-end sm:items-center justify-center p-0 sm:p-4">
+        <div class="bg-white w-full sm:max-w-2xl rounded-t-3xl sm:rounded-3xl p-5 modal-enter max-h-[92vh] flex flex-col">
+            <div class="flex items-center justify-between pb-3 border-b border-stone-100">
+                <div>
+                    <h2 class="text-lg font-extrabold text-stone-900">Kelola Menu & QR Meja</h2>
+                    <p class="text-xs text-stone-500">Perubahan tersimpan permanen di perangkat ini</p>
+                </div>
+                <button onclick="closeModal('admin-modal')" class="p-2 rounded-full bg-stone-100 text-stone-600">
+                    <i data-lucide="x" class="w-4 h-4"></i>
+                </button>
+            </div>
+
+            <!-- Admin Tabs -->
+            <div class="flex gap-2 my-3 border-b border-stone-100 pb-3">
+                <button onclick="switchAdminTab('menu')" id="tab-admin-menu" class="px-4 py-2 rounded-xl text-xs font-bold bg-brand-600 text-white">Kelola Menu</button>
+                <button onclick="switchAdminTab('qr')" id="tab-admin-qr" class="px-4 py-2 rounded-xl text-xs font-bold bg-stone-100 text-stone-700">Cetak QR Meja</button>
+                <button onclick="switchAdminTab('pin')" id="tab-admin-pin" class="px-4 py-2 rounded-xl text-xs font-bold bg-stone-100 text-stone-700">Ganti PIN</button>
+            </div>
+
+            <!-- Tab Content: Menu -->
+            <div id="admin-content-menu" class="overflow-y-auto flex-1 space-y-4">
+                <form onsubmit="saveMenuItem(event)" class="bg-stone-50 border border-stone-200 rounded-2xl p-3.5 space-y-2.5">
+                    <h4 class="text-xs font-extrabold text-stone-800 uppercase" id="admin-form-title">Tambah Menu Baru</h4>
+                    <input type="hidden" id="edit-item-id">
+                    <div class="grid grid-cols-1 sm:grid-cols-2 gap-2">
+                        <input type="text" id="admin-item-name" required placeholder="Nama Menu" class="px-3 py-2 rounded-lg border border-stone-200 text-xs bg-white">
+                        <input type="number" id="admin-item-price" required placeholder="Harga (Rp)" class="px-3 py-2 rounded-lg border border-stone-200 text-xs bg-white">
+                    </div>
+                    <div class="grid grid-cols-2 gap-2">
+                        <select id="admin-item-category" class="px-3 py-2 rounded-lg border border-stone-200 text-xs bg-white">
+                            <option value="Seblak Spesial">Seblak Spesial</option>
+                            <option value="Topping Ekstra">Topping Ekstra</option>
+                            <option value="Minuman">Minuman</option>
+                        </select>
+                        <input type="text" id="admin-item-emoji" placeholder="Emoji (contoh: 🍲)" class="px-3 py-2 rounded-lg border border-stone-200 text-xs bg-white">
+                    </div>
+                    <input type="text" id="admin-item-desc" placeholder="Deskripsi singkat menu" class="w-full px-3 py-2 rounded-lg border border-stone-200 text-xs bg-white">
+                    <div class="flex gap-2">
+                        <button type="submit" class="bg-brand-600 text-white text-xs font-bold px-4 py-2 rounded-lg">Simpan Menu</button>
+                        <button type="button" onclick="resetAdminForm()" class="bg-stone-200 text-stone-700 text-xs font-bold px-4 py-2 rounded-lg">Reset</button>
+                    </div>
+                </form>
+
+                <div class="space-y-2" id="admin-menu-list">
+                    <!-- Admin menu items -->
+                </div>
+            </div>
+
+            <!-- Tab Content: QR Generator -->
+            <div id="admin-content-qr" class="hidden overflow-y-auto flex-1 space-y-4">
+                <div class="bg-orange-50 border border-orange-200 rounded-2xl p-3.5 space-y-2">
+                    <label class="block text-xs font-bold text-stone-800">Base URL Website (Otomatis terisi / bisa diganti setelah di-hosting)</label>
+                    <input type="text" id="qr-base-url" class="w-full px-3 py-2 rounded-lg border border-orange-200 text-xs bg-white" oninput="generateTableQRCards()">
+                    <div class="flex items-center justify-between pt-1">
+                        <div class="flex items-center gap-2 text-xs">
+                            <span class="font-bold">Jumlah Meja:</span>
+                            <input type="number" id="qr-table-count" value="6" min="1" max="30" class="w-16 px-2 py-1 rounded-lg border border-orange-200 bg-white text-center font-bold" onchange="generateTableQRCards()">
+                        </div>
+                        <button onclick="window.print()" class="bg-stone-900 text-white text-xs font-bold px-4 py-2 rounded-lg flex items-center gap-1.5">
+                            <i data-lucide="printer" class="w-3.5 h-3.5"></i> Cetak Semua QR
+                        </button>
+                    </div>
+                </div>
+                <div id="qr-cards-preview" class="grid grid-cols-2 sm:grid-cols-3 gap-3">
+                    <!-- Generated QR cards -->
+                </div>
+            </div>
+
+            <!-- Tab Content: PIN -->
+            <div id="admin-content-pin" class="hidden py-4 space-y-3">
+                <label class="block text-xs font-bold text-stone-700">PIN Admin Baru</label>
+                <input type="password" id="new-admin-pin" maxlength="6" placeholder="Masukkan PIN baru" class="w-full px-3.5 py-2.5 rounded-xl border border-stone-200 text-sm">
+                <button onclick="changeAdminPin()" class="bg-brand-600 text-white font-bold text-xs px-5 py-2.5 rounded-xl">Simpan PIN Baru</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Printable Area (Only visible during print) -->
+    <div id="print-area" class="hidden"></div>
+
+    <!-- ==================== TOAST NOTIFICATION ==================== -->
+    <div id="toast" class="fixed top-20 left-1/2 -translate-x-1/2 z-[100] bg-stone-900 text-white text-xs font-bold px-4 py-2.5 rounded-full shadow-xl opacity-0 pointer-events-none transition-all duration-300">
+        Pesan
+    </div>
+
+    <!-- ==================== JAVASCRIPT LOGIC ==================== -->
+    <script>
+        // ==================== KONFIGURASI UTAMA ====================
+        const BASE_QRIS_STATIC = "00020101021126610014COM.GO-JEK.WWW01189360091437833953470210G7833953470303UMI51440014ID.CO.QRIS.WWW0215ID10264915872040303UMI5204581253033605802ID5920Angkringan O.A.S.I.S6006BEKASI61051751062070703A016304B05B";
+        const KASIR_WA_NUMBER = "6283175518743";
+        const STORAGE_KEY_MENU = "seblak_ella_menu_v1";
+        const STORAGE_KEY_PIN = "seblak_ella_pin_v1";
+
+        const SPICY_LEVELS = [
+            { level: 0, label: "Lv 0", desc: "Tidak Pedas" },
+            { level: 1, label: "Lv 1", desc: "Sedang" },
+            { level: 2, label: "Lv 2", desc: "Pedas" },
+            { level: 3, label: "Lv 3", desc: "Nampol" },
+            { level: 4, label: "Lv 4", desc: "Seuhah" },
+            { level: 5, label: "Lv 5", desc: "Maksimal!" }
+        ];
+
+        const DEFAULT_MENU = [
+            // Seblak Spesial
+            { id: "m1", name: "Seblak Original", price: 12000, category: "Seblak Spesial", emoji: "🍲", desc: "Kerupuk orange kenyal, makaroni, mie kuning, sawi hijau, telur kocok, dan kuah kencur autentik.", available: true },
+            { id: "m2", name: "Seblak Ceker Mercon", price: 16000, category: "Seblak Spesial", emoji: "🍗", desc: "Seblak lengkap ditambah ceker ayam empuk bumbu rempah pedas meresap.", available: true },
+            { id: "m3", name: "Seblak Tulang Rangu", price: 18000, category: "Seblak Spesial", emoji: "🦴", desc: "Tulang rangu sapi empuk berpadu dengan kerupuk, cuanki, dan kuah kencur seuhah.", available: true },
+            { id: "m4", name: "Seblak Seafood Komplit", price: 22000, category: "Seblak Spesial", emoji: "🦐", desc: "Isian komplit dumpling keju, chikuwa, crabstick, fish roll, telur, dan sayuran segar.", available: true },
+            { id: "m5", name: "Seblak Bakso Aci & Cuanki", price: 17000, category: "Seblak Spesial", emoji: "🥣", desc: "Perpaduan bakso aci kenyal, cuanki lidah, siomay kering, dan pilus cikur.", available: true },
+
+            // Topping Ekstra
+            { id: "t1", name: "Dumpling Keju", price: 4000, category: "Topping Ekstra", emoji: "🧀", desc: "Dumpling ikan isi keju lumer (1 pcs).", available: true },
+            { id: "t2", name: "Chikuwa", price: 3000, category: "Topping Ekstra", emoji: "🍥", desc: "Olahan ikan bakar khas Jepang (1 pcs).", available: true },
+            { id: "t3", name: "Sosis Bratwurst", price: 5000, category: "Topping Ekstra", emoji: "🌭", desc: "Sosis sapi premium tebal dan juicy.", available: true },
+            { id: "t4", name: "Kerupuk Orange", price: 2000, category: "Topping Ekstra", emoji: "🟠", desc: "Ekstra kerupuk bawang orange kenyal.", available: true },
+            { id: "t5", name: "Makaroni", price: 2000, category: "Topping Ekstra", emoji: "🍝", desc: "Ekstra makaroni spiral rebus.", available: true },
+            { id: "t6", name: "Mie Kuning", price: 2000, category: "Topping Ekstra", emoji: "🍜", desc: "Ekstra mie kuning kenyal.", available: true },
+            { id: "t7", name: "Telur Ayam", price: 3000, category: "Topping Ekstra", emoji: "🥚", desc: "Tambahan 1 butir telur kocok/ceplok.", available: true },
+            { id: "t8", name: "Cikur Ekstra", price: 2000, category: "Topping Ekstra", emoji: "🌿", desc: "Tambahan kencur segar & pilus cikur.", available: true },
+
+            // Minuman
+            { id: "d1", name: "Es Teh Manis", price: 5000, category: "Minuman", emoji: "🧋", desc: "Teh manis dingin segar pereda pedas.", available: true },
+            { id: "d2", name: "Es Jeruk Peras", price: 7000, category: "Minuman", emoji: "🍊", desc: "Jeruk peras asli segar dingin.", available: true },
+            { id: "d3", name: "Teh Tarik", price: 8000, category: "Minuman", emoji: "🥤", desc: "Teh susu creamy khas kedai dingin/hangat.", available: true },
+            { id: "d4", name: "Air Mineral", price: 4000, category: "Minuman", emoji: "💧", desc: "Air mineral botol 600ml.", available: true }
+        ];
+
+        // ==================== STATE APLIKASI ====================
+        let menuItems = JSON.parse(localStorage.getItem(STORAGE_KEY_MENU)) || DEFAULT_MENU;
+        let currentCategory = "Semua";
+        let selectedTable = "";
+        let isTableLockedByQR = false;
+        let cart = [];
+        let activeModalItem = null;
+        let modalQty = 1;
+        let modalSpicy = 2;
+
+        // ==================== INISIALISASI ====================
+        document.addEventListener("DOMContentLoaded", () => {
+            lucide.createIcons();
+            detectTableFromURL();
+            renderCategories();
+            renderMenu();
+            renderTableSelectorGrid();
+
+            // Set default Base URL for QR generator
+            const cleanUrl = window.location.href.split("?")[0];
+            document.getElementById("qr-base-url").value = cleanUrl;
+        });
+
+        // 1. Deteksi Parameter ?meja= dari URL
+        function detectTableFromURL() {
+            const params = new URLSearchParams(window.location.search);
+            const mejaParam = params.get("meja");
+            if (mejaParam) {
+                selectedTable = mejaParam.toLowerCase() === "takeaway" ? "Takeaway" : `Meja ${mejaParam}`;
+                isTableLockedByQR = true;
+                updateTableUI();
+                document.getElementById("table-locked-banner").classList.remove("hidden");
+                document.getElementById("banner-table-name").innerText = selectedTable;
+            }
+        }
+
+        function updateTableUI() {
+            const label = selectedTable || "Pilih Meja";
+            document.getElementById("header-table-label").innerText = label;
+            document.getElementById("cart-table-label").innerText = label;
+        }
+
+        function renderTableSelectorGrid() {
+            const grid = document.getElementById("table-grid");
+            let html = "";
+            for (let i = 1; i <= 12; i++) {
+                html += `<button onclick="selectTable('Meja ${i}')" class="py-3 rounded-xl border font-bold text-xs transition active:scale-95 ${selectedTable === 'Meja ' + i ? 'bg-brand-600 text-white border-brand-600' : 'bg-stone-50 text-stone-800 border-stone-200 hover:border-brand-300'}">Meja ${i}</button>`;
+            }
+            html += `<button onclick="selectTable('Takeaway')" class="col-span-3 py-3 rounded-xl border font-bold text-xs transition active:scale-95 ${selectedTable === 'Takeaway' ? 'bg-brand-600 text-white border-brand-600' : 'bg-orange-50 text-brand-700 border-orange-200'}">🛍️ Takeaway / Bungkus</button>`;
+            grid.innerHTML = html;
+        }
+
+        function openTableSelector() {
+            if (isTableLockedByQR) {
+                showToast(`Nomor meja dikunci via QR: ${selectedTable}`);
+                return;
+            }
+            renderTableSelectorGrid();
+            openModal("table-modal");
+        }
+
+        function selectTable(name) {
+            selectedTable = name;
+            updateTableUI();
+            closeModal("table-modal");
+            showToast(`Dipilih: ${name}`);
+        }
+
+        // ==================== RENDER KATEGORI & MENU ====================
+        function renderCategories() {
+            const categories = ["Semua", "Seblak Spesial", "Topping Ekstra", "Minuman"];
+            const container = document.getElementById("category-tabs");
+            container.innerHTML = categories.map(cat => `
+                <button onclick="setCategory('${cat}')" class="px-3.5 py-1.5 rounded-full text-xs font-bold whitespace-nowrap transition active:scale-95 ${currentCategory === cat ? 'bg-brand-600 text-white shadow-sm' : 'bg-stone-100 text-stone-600 hover:bg-stone-200'}">
+                    ${cat}
+                </button>
+            `).join("");
+        }
+
+        function setCategory(cat) {
+            currentCategory = cat;
+            renderCategories();
+            renderMenu();
+        }
+
+        function renderMenu() {
+            const query = document.getElementById("search-input").value.toLowerCase();
+            const container = document.getElementById("menu-container");
+
+            const filtered = menuItems.filter(item => {
+                const matchCat = currentCategory === "Semua" || item.category === currentCategory;
+                const matchQuery = item.name.toLowerCase().includes(query) || (item.desc && item.desc.toLowerCase().includes(query));
+                return matchCat && matchQuery;
+            });
+
+            if (filtered.length === 0) {
+                container.innerHTML = `<div class="col-span-full text-center py-12 text-stone-400 text-sm">Menu tidak ditemukan.</div>`;
+                return;
+            }
+
+            container.innerHTML = filtered.map(item => `
+                <div class="bg-white rounded-2xl p-3.5 border border-stone-100 shadow-sm flex items-center justify-between gap-3 ${!item.available ? 'opacity-60 grayscale' : ''}">
+                    <div class="flex items-start gap-3 min-w-0">
+                        <div class="w-12 h-12 rounded-2xl bg-orange-50 border border-orange-100 flex items-center justify-center text-2xl shrink-0">
+                            ${item.emoji || '🍲'}
+                        </div>
+                        <div class="min-w-0">
+                            <h3 class="font-extrabold text-sm text-stone-900 leading-snug">${item.name}</h3>
+                            <p class="text-[11px] text-stone-500 line-clamp-2 mt-0.5 leading-relaxed">${item.desc || ''}</p>
+                            <div class="mt-1.5 flex items-center gap-2">
+                                <span class="font-extrabold text-sm text-brand-600">${formatRupiah(item.price)}</span>
+                                ${!item.available ? '<span class="text-[10px] font-bold bg-stone-200 text-stone-600 px-2 py-0.5 rounded-full">Habis</span>' : ''}
+                            </div>
+                        </div>
+                    </div>
+                    <button onclick="openItemModal('${item.id}')" ${!item.available ? 'disabled' : ''} class="w-9 h-9 rounded-xl bg-brand-50 hover:bg-brand-600 text-brand-600 hover:text-white flex items-center justify-center font-black text-lg transition active:scale-90 shrink-0 disabled:opacity-40">
+                        +
+                    </button>
+                </div>
+            `).join("");
+        }
+
+        // ==================== MODAL ITEM DETAIL ====================
+        function openItemModal(itemId) {
+            const item = menuItems.find(m => m.id === itemId);
+            if (!item || !item.available) return;
+
+            activeModalItem = item;
+            modalQty = 1;
+            modalSpicy = 2;
+
+            document.getElementById("item-modal-emoji").innerText = item.emoji || "🍲";
+            document.getElementById("item-modal-name").innerText = item.name;
+            document.getElementById("item-modal-price").innerText = formatRupiah(item.price);
+            document.getElementById("item-modal-desc").innerText = item.desc || "";
+            document.getElementById("item-modal-note").value = "";
+            document.getElementById("item-modal-qty").innerText = modalQty;
+
+            const spicySection = document.getElementById("spicy-level-section");
+            if (item.category === "Seblak Spesial") {
+                spicySection.classList.remove("hidden");
+                renderSpicyOptions();
+            } else {
+                spicySection.classList.add("hidden");
+            }
+
+            updateItemModalSubtotal();
+            openModal("item-modal");
+        }
+
+        function renderSpicyOptions() {
+            const container = document.getElementById("spicy-level-options");
+            container.innerHTML = SPICY_LEVELS.map(s => `
+                <button onclick="selectSpicy(${s.level})" class="p-2 rounded-xl border text-center transition active:scale-95 ${modalSpicy === s.level ? 'bg-brand-600 text-white border-brand-600 shadow-sm' : 'bg-stone-50 text-stone-700 border-stone-200'}">
+                    <div class="text-xs font-extrabold">${s.label}</div>
+                    <div class="text-[10px] ${modalSpicy === s.level ? 'text-red-100' : 'text-stone-400'}">${s.desc}</div>
+                </button>
+            `).join("");
+        }
+
+        function selectSpicy(lv) {
+            modalSpicy = lv;
+            renderSpicyOptions();
+        }
+
+        function changeModalQty(delta) {
+            modalQty = Math.max(1, modalQty + delta);
+            document.getElementById("item-modal-qty").innerText = modalQty;
+            updateItemModalSubtotal();
+        }
+
+        function updateItemModalSubtotal() {
+            document.getElementById("item-modal-subtotal").innerText = formatRupiah(activeModalItem.price * modalQty);
+        }
+
+        function confirmAddToCart() {
+            const note = document.getElementById("item-modal-note").value.trim();
+            const spicyText = activeModalItem.category === "Seblak Spesial" ? SPICY_LEVELS[modalSpicy].label + " (" + SPICY_LEVELS[modalSpicy].desc + ")" : null;
+
+            cart.push({
+                cartId: Date.now() + Math.random(),
+                id: activeModalItem.id,
+                name: activeModalItem.name,
+                price: activeModalItem.price,
+                qty: modalQty,
+                spicy: spicyText,
+                note: note
+            });
+
+            closeModal("item-modal");
+            updateCartBar();
+            showToast(`${activeModalItem.name} ditambahkan!`);
+        }
+
+        // ==================== KERANJANG ====================
+        function updateCartBar() {
+            const bar = document.getElementById("floating-cart-bar");
+            const totalQty = cart.reduce((sum, i) => sum + i.qty, 0);
+            const totalPrice = cart.reduce((sum, i) => sum + (i.price * i.qty), 0);
+
+            if (totalQty > 0) {
+                bar.classList.remove("hidden");
+                document.getElementById("cart-bar-count").innerText = `${totalQty} item`;
+                document.getElementById("cart-bar-total").innerText = formatRupiah(totalPrice);
+            } else {
+                bar.classList.add("hidden");
+            }
+        }
+
+        function openCartModal() {
+            renderCartItems();
+            openModal("cart-modal");
+        }
+
+        function renderCartItems() {
+            const container = document.getElementById("cart-items-list");
+            if (cart.length === 0) {
+                container.innerHTML = `<div class="text-center py-8 text-stone-400 text-sm">Keranjang masih kosong.</div>`;
+                document.getElementById("cart-total-price").innerText = "Rp 0";
+                return;
+            }
+
+            let total = 0;
+            container.innerHTML = cart.map((item, idx) => {
+                const sub = item.price * item.qty;
+                total += sub;
+                return `
+                    <div class="bg-stone-50 rounded-2xl p-3 border border-stone-200 flex justify-between gap-2">
+                        <div class="min-w-0">
+                            <h4 class="font-bold text-sm text-stone-900">${item.name}</h4>
+                            ${item.spicy ? `<p class="text-[11px] font-bold text-brand-600">🌶️ ${item.spicy}</p>` : ''}
+                            ${item.note ? `<p class="text-[11px] text-stone-500 italic">"${item.note}"</p>` : ''}
+                            <p class="text-xs font-extrabold text-stone-800 mt-1">${formatRupiah(sub)}</p>
+                        </div>
+                        <div class="flex items-center gap-2 shrink-0">
+                            <button onclick="updateCartQty(${idx}, -1)" class="w-7 h-7 rounded-lg bg-white border border-stone-200 font-bold text-xs">-</button>
+                            <span class="text-xs font-extrabold w-4 text-center">${item.qty}</span>
+                            <button onclick="updateCartQty(${idx}, 1)" class="w-7 h-7 rounded-lg bg-white border border-stone-200 font-bold text-xs">+</button>
+                        </div>
+                    </div>
+                `;
+            }).join("");
+
+            document.getElementById("cart-total-price").innerText = formatRupiah(total);
+        }
+
+        function updateCartQty(idx, delta) {
+            cart[idx].qty += delta;
+            if (cart[idx].qty <= 0) cart.splice(idx, 1);
+            renderCartItems();
+            updateCartBar();
+            if (cart.length === 0) closeModal("cart-modal");
+        }
+
+        // ==================== KONVERSI QRIS STATIS -> DINAMIS (EMVCo + CRC16) ====================
+        function crc16CCITT(str) {
+            let crc = 0xFFFF;
+            for (let i = 0; i < str.length; i++) {
+                crc ^= str.charCodeAt(i) << 8;
+                for (let j = 0; j < 8; j++) {
+                    if ((crc & 0x8000) !== 0) {
+                        crc = ((crc << 1) ^ 0x1021) & 0xFFFF;
+                    } else {
+                        crc = (crc << 1) & 0xFFFF;
+                    }
+                }
+            }
+            return crc.toString(16).toUpperCase().padStart(4, "0");
+        }
+
+        function generateDynamicQRIS(staticPayload, amount) {
+            // Hapus 4 digit CRC lama di akhir (setelah 6304)
+            let qris = staticPayload.slice(0, -4);
+            // Ubah tag 010211 (Statis) -> 010212 (Dinamis)
+            qris = qris.replace("010211", "010212");
+
+            // Sisipkan Tag 54 (Transaction Amount) tepat sebelum Tag 5802ID
+            const amountStr = String(Math.round(amount));
+            const tag54 = "54" + String(amountStr.length).padStart(2, "0") + amountStr;
+            const splitIndex = qris.indexOf("5802ID");
+
+            if (splitIndex !== -1) {
+                qris = qris.slice(0, splitIndex) + tag54 + qris.slice(splitIndex);
+            }
+
+            // Hitung ulang CRC-16/CCITT-FALSE
+            const finalCRC = crc16CCITT(qris);
+            return qris + finalCRC;
+        }
+
+        function proceedToQRIS() {
+            if (cart.length === 0) return;
+            if (!selectedTable) {
+                showToast("Pilih nomor meja terlebih dahulu!");
+                openTableSelector();
+                return;
+            }
+            const name = document.getElementById("customer-name").value.trim();
+            if (!name) {
+                showToast("Masukkan nama Anda terlebih dahulu!");
+                document.getElementById("customer-name").focus();
+                return;
+            }
+
+            const total = cart.reduce((sum, i) => sum + (i.price * i.qty), 0);
+            const dynamicPayload = generateDynamicQRIS(BASE_QRIS_STATIC, total);
+
+            document.getElementById("qris-total-display").innerText = formatRupiah(total);
+
+            const qrContainer = document.getElementById("dynamic-qris-canvas");
+            qrContainer.innerHTML = "";
+            new QRCode(qrContainer, {
+                text: dynamicPayload,
+                width: 210,
+                height: 210,
+                colorDark: "#000000",
+                colorLight: "#ffffff",
+                correctLevel: QRCode.CorrectLevel.M
+            });
+
+            closeModal("cart-modal");
+            openModal("qris-modal");
+        }
+
+        function downloadQRISImage() {
+            const canvas = document.querySelector("#dynamic-qris-canvas canvas");
+            const img = document.querySelector("#dynamic-qris-canvas img");
+            const dataUrl = canvas ? canvas.toDataURL("image/png") : (img ? img.src : null);
+
+            if (!dataUrl) {
+                showToast("Gagal memproses gambar QRIS.");
+                return;
+            }
+
+            const link = document.createElement("a");
+            link.href = dataUrl;
+            link.download = `QRIS-Seblak-Ella-${selectedTable.replace(/\s+/g, '')}.png`;
+            document.body.appendChild(link);
+            link.click();
+            document.body.removeChild(link);
+            showToast("QRIS berhasil didownload!");
+        }
+
+        // ==================== KIRIM PESANAN KE WHATSAPP KASIR ====================
+        function sendToWhatsApp() {
+            const name = document.getElementById("customer-name").value.trim() || "Pembeli";
+            const total = cart.reduce((sum, i) => sum + (i.price * i.qty), 0);
+
+            let msg = `Halo Kasir *Seblak Seuhah Ella*! 🔥\n`;
+            msg += `Saya sudah melakukan pemesanan & pembayaran via QRIS:\n\n`;
+            msg += `📍 *Meja:* ${selectedTable}\n`;
+            msg += `👤 *Nama:* ${name}\n\n`;
+            msg += `*Daftar Pesanan:*\n`;
+
+            cart.forEach((item, idx) => {
+                msg += `${idx + 1}. ${item.name} x${item.qty} (${formatRupiah(item.price * item.qty)})\n`;
+                if (item.spicy) msg += `   └ Pedas: ${item.spicy}\n`;
+                if (item.note) msg += `   └ Catatan: ${item.note}\n`;
+            });
+
+            msg += `\n💰 *Total Bayar QRIS:* ${formatRupiah(total)}\n`;
+            msg += `💳 *Merchant:* Angkringan O.A.S.I.S\n\n`;
+            msg += `*(Saya lampirkan screenshot bukti transfer QRIS di bawah ini)*`;
+
+            const url = "https://api.whatsapp.com/send?phone=" + KASIR_WA_NUMBER + "&text=" + encodeURIComponent(msg);
+            window.open(url, "_blank");
+        }
+
+        // ==================== MODE ADMIN (KELOLA MENU & QR MEJA) ====================
+        function getAdminPin() {
+            return localStorage.getItem(STORAGE_KEY_PIN) || "1234";
+        }
+
+        function openAdminPinModal() {
+            document.getElementById("admin-pin-input").value = "";
+            openModal("admin-pin-modal");
+        }
+
+        function verifyAdminPin() {
+            const input = document.getElementById("admin-pin-input").value;
+            if (input === getAdminPin()) {
+                closeModal("admin-pin-modal");
+                renderAdminMenuList();
+                generateTableQRCards();
+                openModal("admin-modal");
+            } else {
+                showToast("PIN salah!");
+            }
+        }
+
+        function switchAdminTab(tab) {
+            ["menu", "qr", "pin"].forEach(t => {
+                document.getElementById(`admin-content-${t}`).classList.toggle("hidden", t !== tab);
+                const btn = document.getElementById(`tab-admin-${t}`);
+                btn.className = t === tab
+                    ? "px-4 py-2 rounded-xl text-xs font-bold bg-brand-600 text-white"
+                    : "px-4 py-2 rounded-xl text-xs font-bold bg-stone-100 text-stone-700";
+            });
+            if (tab === "qr") generateTableQRCards();
+        }
+
+        function renderAdminMenuList() {
+            const container = document.getElementById("admin-menu-list");
+            container.innerHTML = menuItems.map(item => `
+                <div class="flex items-center justify-between gap-2 p-2.5 rounded-xl bg-white border border-stone-200">
+                    <div class="min-w-0">
+                        <div class="font-bold text-xs text-stone-900">${item.emoji || ''} ${item.name}</div>
+                        <div class="text-[11px] text-stone-500">${item.category} • ${formatRupiah(item.price)}</div>
+                    </div>
+                    <div class="flex items-center gap-1.5 shrink-0">
+                        <button onclick="toggleStock('${item.id}')" class="px-2 py-1 rounded-lg text-[10px] font-bold ${item.available ? 'bg-emerald-100 text-emerald-700' : 'bg-red-100 text-red-700'}">
+                            ${item.available ? 'Tersedia' : 'Habis'}
+                        </button>
+                        <button onclick="editMenuItem('${item.id}')" class="p-1.5 rounded-lg bg-stone-100 text-stone-700 text-xs">Edit</button>
+                        <button onclick="deleteMenuItem('${item.id}')" class="p-1.5 rounded-lg bg-red-50 text-red-600 text-xs">Hapus</button>
+                    </div>
+                </div>
+            `).join("");
+        }
+
+        function saveMenuItem(e) {
+            e.preventDefault();
+            const id = document.getElementById("edit-item-id").value;
+            const newItem = {
+                id: id || "item_" + Date.now(),
+                name: document.getElementById("admin-item-name").value.trim(),
+                price: parseInt(document.getElementById("admin-item-price").value),
+                category: document.getElementById("admin-item-category").value,
+                emoji: document.getElementById("admin-item-emoji").value.trim() || "🍲",
+                desc: document.getElementById("admin-item-desc").value.trim(),
+                available: true
+            };
+
+            if (id) {
+                const idx = menuItems.findIndex(m => m.id === id);
+                if (idx !== -1) {
+                    newItem.available = menuItems[idx].available;
+                    menuItems[idx] = newItem;
+                }
+            } else {
+                menuItems.unshift(newItem);
+            }
+
+            localStorage.setItem(STORAGE_KEY_MENU, JSON.stringify(menuItems));
+            resetAdminForm();
+            renderAdminMenuList();
+            renderMenu();
+            showToast("Menu berhasil disimpan!");
+        }
+
+        function editMenuItem(id) {
+            const item = menuItems.find(m => m.id === id);
+            if (!item) return;
+            document.getElementById("admin-form-title").innerText = "Edit Menu";
+            document.getElementById("edit-item-id").value = item.id;
+            document.getElementById("admin-item-name").value = item.name;
+            document.getElementById("admin-item-price").value = item.price;
+            document.getElementById("admin-item-category").value = item.category;
+            document.getElementById("admin-item-emoji").value = item.emoji || "";
+            document.getElementById("admin-item-desc").value = item.desc || "";
+        }
+
+        function toggleStock(id) {
+            const item = menuItems.find(m => m.id === id);
+            if (item) {
+                item.available = !item.available;
+                localStorage.setItem(STORAGE_KEY_MENU, JSON.stringify(menuItems));
+                renderAdminMenuList();
+                renderMenu();
+            }
+        }
+
+        function deleteMenuItem(id) {
+            menuItems = menuItems.filter(m => m.id !== id);
+            localStorage.setItem(STORAGE_KEY_MENU, JSON.stringify(menuItems));
+            renderAdminMenuList();
+            renderMenu();
+            showToast("Menu dihapus.");
+        }
+
+        function resetAdminForm() {
+            document.getElementById("admin-form-title").innerText = "Tambah Menu Baru";
+            document.getElementById("edit-item-id").value = "";
+            document.getElementById("admin-item-name").value = "";
+            document.getElementById("admin-item-price").value = "";
+            document.getElementById("admin-item-emoji").value = "";
+            document.getElementById("admin-item-desc").value = "";
+        }
+
+        function changeAdminPin() {
+            const newPin = document.getElementById("new-admin-pin").value.trim();
+            if (newPin.length < 4) {
+                showToast("PIN minimal 4 digit!");
+                return;
+            }
+            localStorage.setItem(STORAGE_KEY_PIN, newPin);
+            document.getElementById("new-admin-pin").value = "";
+            showToast("PIN Admin berhasil diperbarui!");
+        }
+
+        // ==================== GENERATOR KARTU QR MEJA ====================
+        function generateTableQRCards() {
+            const baseUrl = document.getElementById("qr-base-url").value.trim();
+            const count = parseInt(document.getElementById("qr-table-count").value) || 6;
+            const preview = document.getElementById("qr-cards-preview");
+            const printArea = document.getElementById("print-area");
+
+            preview.innerHTML = "";
+            printArea.innerHTML = "";
+
+            for (let i = 1; i <= count; i++) {
+                const targetUrl = `${baseUrl}?meja=${i}`;
+
+                // Card for preview
+                const card = document.createElement("div");
+                card.className = "bg-white border-2 border-brand-600 rounded-2xl p-3 text-center flex flex-col items-center";
+                card.innerHTML = `
+                    <div class="text-[10px] font-black text-brand-600 uppercase tracking-wider">Seblak Seuhah Ella</div>
+                    <div class="text-sm font-black text-stone-900 mb-2">MEJA ${i}</div>
+                    <div id="table-qr-preview-${i}" class="p-1.5 bg-white rounded-lg border border-stone-200"></div>
+                    <div class="text-[9px] text-stone-500 mt-2 font-semibold">Scan untuk Pesan & Bayar</div>
+                `;
+                preview.appendChild(card);
+
+                new QRCode(document.getElementById(`table-qr-preview-${i}`), {
+                    text: targetUrl,
+                    width: 100,
+                    height: 100
+                });
+
+                // Card for print
+                const pCard = card.cloneNode(true);
+                pCard.querySelector(`#table-qr-preview-${i}`).id = `table-qr-print-${i}`;
+                pCard.querySelector(`#table-qr-print-${i}`).innerHTML = "";
+                printArea.appendChild(pCard);
+
+                new QRCode(document.getElementById(`table-qr-print-${i}`), {
+                    text: targetUrl,
+                    width: 160,
+                    height: 160
+                });
+            }
+        }
+
+        // ==================== UTILITIES ====================
+        function formatRupiah(num) {
+            return "Rp " + Number(num || 0).toLocaleString("id-ID");
+        }
+
+        function openModal(id) {
+            const el = document.getElementById(id);
+            el.classList.remove("hidden");
+            el.classList.add("flex");
+        }
+
+        function closeModal(id) {
+            const el = document.getElementById(id);
+            el.classList.add("hidden");
+            el.classList.remove("flex");
+        }
+
+        function showToast(msg) {
+            const t = document.getElementById("toast");
+            t.innerText = msg;
+            t.classList.remove("opacity-0", "pointer-events-none");
+            setTimeout(() => {
+                t.classList.add("opacity-0", "pointer-events-none");
+            }, 2500);
+        }
+    </script>
+</body>
+</html>
